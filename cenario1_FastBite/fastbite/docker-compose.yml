@@ -1,0 +1,66 @@
+services:
+  node-app:
+    build:
+      context: ./app
+      dockerfile: .dockerfile
+
+    container_name: fastbite_node_app
+
+    restart: unless-stopped
+
+    # A porta 3000 é exposta para comunicação interna com o Nginx, mas não é mapeada para o host para aumentar a segurança
+    # expose:
+    #   - "3000"
+
+    environment:
+      - NODE_ENV=production
+
+    networks:
+      - fastbite_network
+
+    # # Configuração de healthcheck para monitorar a saude do container
+    # healthcheck:
+    #   test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
+    #   interval: 10s
+    #   timeout: 5s
+    #   retries: 5
+    #   start_period: 15s
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+  nginx:
+    image: nginx:alpine
+    container_name: fastbite_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx_logs:/var/log/nginx
+
+    # depends_on:
+    #   node-app:
+    #     condition: service_healthy
+
+    networks:
+      - fastbite_network
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  fastbite_network:
+    driver: bridge
+    name: fastbite_network
+
+volumes:
+  nginx_logs:
+    name: fastbite_nginx_logs
